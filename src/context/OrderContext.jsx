@@ -6,16 +6,49 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { menuItems } from '../data/menu';
+import { roasts } from '../data/site';
 
 const OrderContext = createContext(null);
 const STORAGE_KEY = 'ember-bean-order-v1';
+const MAX_QUANTITY = 20;
+const CATALOG = new Map(
+  [...menuItems, ...roasts].map((product) => [product.id, product]),
+);
 
+// Saved orders live in the browser and can be edited by hand. Never trust that
+// data: keep only real catalogue items, take names and prices from our own data,
+// and clamp the quantity to a sane range.
 function loadOrder() {
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (!saved) return [];
     const parsed = JSON.parse(saved);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+
+    const items = [];
+    for (const entry of parsed) {
+      if (!entry || typeof entry !== 'object') continue;
+      const product = CATALOG.get(entry.id);
+      if (!product) continue;
+      const quantity = Math.floor(Number(entry.quantity));
+      if (!Number.isFinite(quantity) || quantity < 1) continue;
+
+      const existing = items.find((item) => item.id === product.id);
+      if (existing) {
+        existing.quantity = Math.min(existing.quantity + quantity, MAX_QUANTITY);
+        continue;
+      }
+      items.push({
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        unit: product.unit || '',
+        image: product.image,
+        quantity: Math.min(quantity, MAX_QUANTITY),
+      });
+    }
+    return items;
   } catch {
     return [];
   }
@@ -39,7 +72,7 @@ export function OrderProvider({ children }) {
       if (existing) {
         return current.map((item) =>
           item.id === product.id
-            ? { ...item, quantity: Math.min(item.quantity + quantity, 20) }
+            ? { ...item, quantity: Math.min(item.quantity + quantity, MAX_QUANTITY) }
             : item,
         );
       }
@@ -51,7 +84,7 @@ export function OrderProvider({ children }) {
           price: product.price,
           unit: product.unit || '',
           image: product.image,
-          quantity: Math.min(quantity, 20),
+          quantity: Math.min(quantity, MAX_QUANTITY),
         },
       ];
     });
@@ -63,7 +96,7 @@ export function OrderProvider({ children }) {
         ? current.filter((item) => item.id !== id)
         : current.map((item) =>
             item.id === id
-              ? { ...item, quantity: Math.min(quantity, 20) }
+              ? { ...item, quantity: Math.min(quantity, MAX_QUANTITY) }
               : item,
           ),
     );

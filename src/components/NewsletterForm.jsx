@@ -62,6 +62,7 @@ export default function NewsletterForm({ buttonLabel = 'Subscribe' }) {
           type="email"
           name="email"
           autoComplete="email"
+          maxLength={254}
           placeholder="Your email address"
           value={email}
           onChange={(event) => {

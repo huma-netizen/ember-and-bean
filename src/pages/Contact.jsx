@@ -166,6 +166,7 @@ export default function Contact() {
                         name="name"
                         type="text"
                         autoComplete="name"
+                        maxLength={80}
                         placeholder="Mara Vale"
                         value={values.name}
                         onChange={handleChange}
@@ -187,6 +188,7 @@ export default function Contact() {
                         name="email"
                         type="email"
                         autoComplete="email"
+                        maxLength={254}
                         placeholder="you@example.com"
                         value={values.email}
                         onChange={handleChange}
@@ -236,6 +238,7 @@ export default function Contact() {
                       id="contact-message"
                       name="message"
                       rows="5"
+                      maxLength={2000}
                       placeholder="Tell us a little about what you have in mind…"
                       value={values.message}
                       onChange={handleChange}
